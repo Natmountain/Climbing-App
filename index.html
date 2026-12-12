@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Climb Log</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e6e9ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151a23" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Climb Log">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#e6e9ec; --surface:#f7f8f9; --ink:#1b2330; --muted:#657083; --line:#cdd3da;
+  --mat:#2f5bea; --mat-ink:#fff;
+  --flash:#f2c230; --sent:#2e9e5b; --project:#e5484d;
+  --radius:14px;
+  --display:"Avenir Next Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#151a23; --surface:#1f2633; --ink:#eef1f5; --muted:#9aa5b6; --line:#2f394a; --mat:#6f8cff; --mat-ink:#0e1320; }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.4;-webkit-text-size-adjust:100%}
+body{overflow-x:hidden}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--mat);outline-offset:2px}
+.app{max-width:600px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inset-bottom))}
+header.top{display:flex;align-items:baseline;justify-content:space-between;padding:20px 0 12px}
+header.top h1{font-family:var(--display);font-size:34px;font-weight:800;letter-spacing:-.01em;margin:0}
+header.top .sub{color:var(--muted);font-size:14px}
+
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 12px calc(6px + env(safe-area-inset-bottom));z-index:20}
+nav.tabs .in{display:flex;width:100%;max-width:600px;gap:4px}
+nav.tabs button{flex:1;border:0;background:none;padding:10px 2px;border-radius:10px;font-family:var(--display);font-weight:700;font-size:17px;color:var(--muted)}
+nav.tabs button[aria-selected="true"]{background:var(--bg);color:var(--ink)}
+.fab{position:fixed;right:max(16px,calc(50% - 284px));bottom:calc(76px + env(safe-area-inset-bottom));z-index:25;border:0;background:var(--mat);color:var(--mat-ink);border-radius:999px;padding:16px 22px;font-family:var(--display);font-weight:800;font-size:19px;box-shadow:0 6px 18px rgba(20,30,60,.3)}
+
+.banner{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface);border-radius:var(--radius);padding:10px 12px;margin-bottom:12px;border-left:6px solid var(--mat)}
+.banner.live{border-left-color:var(--sent)}
+.banner b{font-family:var(--display);font-size:20px;display:block}
+.banner small{display:block;color:var(--muted)}
+
+.filters{display:grid;gap:10px;margin-bottom:14px}
+.filters input[type=search],.filters select,.field input,.field select,.field textarea{width:100%;min-width:0;max-width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.filters select{padding:10px 6px;font-size:16px;text-overflow:ellipsis}
+.field input[type=date]{-webkit-appearance:none;appearance:none;min-height:47px;display:block}
+.field input[type=date]::-webkit-date-and-time-value{text-align:left}
+.row{display:flex;gap:8px}
+.row > *{flex:1;min-width:0}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);padding:8px 14px;border-radius:999px;font-weight:600;font-size:14px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card{position:relative;display:block;text-align:left;border:0;padding:0;background:var(--surface);border-radius:var(--radius);overflow:hidden;box-shadow:0 1px 0 var(--line)}
+.card .ph{aspect-ratio:3/4;width:100%;object-fit:cover;display:block;background:var(--line)}
+.card .ph.fit{object-fit:contain;background:#10151d}
+.card .ph.none{display:grid;place-items:center;color:var(--muted);font-family:var(--display);font-size:40px}
+.card.gone .ph{opacity:.55}
+.gone-flag{position:absolute;right:8px;top:8px;background:var(--ink);color:var(--bg);font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px}
+.tag{position:absolute;left:8px;top:8px;background:var(--bg);color:var(--ink);font-family:var(--display);font-weight:800;font-size:24px;line-height:1;padding:6px 10px;border-radius:8px;border-left:6px solid var(--sent)}
+.tag.flash{border-left-color:var(--flash)} .tag.sent{border-left-color:var(--sent)} .tag.project{border-left-color:var(--project)}
+.card .meta{padding:10px 12px 12px}
+.card .meta b{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .meta span{color:var(--muted);font-size:13px}
+.empty{grid-column:1/-1;text-align:center;padding:48px 16px;color:var(--muted)}
+.empty strong{display:block;font-family:var(--display);font-size:24px;color:var(--ink);margin-bottom:6px}
+
+h2{font-family:var(--display);font-size:22px;margin:22px 0 10px}
+h2:first-child{margin-top:6px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:8px}
+.stat{background:var(--surface);border-radius:var(--radius);padding:14px}
+.stat .n{font-family:var(--display);font-size:38px;font-weight:800;line-height:1}
+.stat .l{color:var(--muted);font-size:13px;margin-top:4px}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:70px 1fr 78px;gap:8px;align-items:center;font-size:14px}
+.bar .t{background:var(--surface);border-radius:6px;height:20px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--mat);border-radius:6px}
+.bar b{font-family:var(--display);font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar span{color:var(--muted);text-align:right;font-size:13px}
+.chartbox{background:var(--surface);border-radius:var(--radius);padding:10px 8px 6px}
+.chartbox svg{width:100%;height:auto;display:block}
+.chartbox text{fill:var(--muted);font-size:10px;font-family:var(--body)}
+.list{display:grid;gap:8px}
+.listrow{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;border:0;background:var(--surface);border-radius:var(--radius);padding:12px 14px}
+.listrow small{display:block;color:var(--muted)}
+
+.prow{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;background:var(--surface);border-radius:var(--radius);padding:8px;margin-bottom:8px}
+.prow img,.prow .nophoto{width:64px;height:84px;object-fit:cover;border-radius:8px;background:var(--line);flex:none;display:grid;place-items:center;color:var(--muted)}
+.prow .tx{min-width:0;flex:1}
+.prow b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow small{color:var(--muted);display:block}
+.prow .g{font-family:var(--display);font-weight:800;font-size:26px;flex:none;padding-right:6px}
+
+.scrim{position:fixed;inset:0;background:rgba(10,14,22,.55);z-index:40;display:none}
+.scrim.open{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:94vh;overflow-y:auto;overflow-x:hidden;background:var(--bg);border-radius:20px 20px 0 0;z-index:50;padding:16px 16px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .22s ease;max-width:600px;margin:0 auto}
+.sheet.open{transform:none}
+@media (prefers-reduced-motion:reduce){.sheet{transition:none}}
+.sheet > *{min-width:0;max-width:100%}
+.sheet h3{font-family:var(--display);font-size:26px;margin:0 0 12px}
+.field{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-bottom:14px;min-width:0}
+.field > label,.field > .lab{font-weight:600;font-size:14px;color:var(--muted)}
+.photo-box{aspect-ratio:4/3;border-radius:var(--radius);background:var(--line);overflow:hidden;display:grid;place-items:center;color:var(--muted)}
+.photo-box.has{aspect-ratio:auto;background:none;display:block}
+.pic{position:relative;width:min(100%,calc(55vh*var(--r,.75)));aspect-ratio:var(--r,.75);margin:0 auto;border-radius:var(--radius);overflow:hidden;background:var(--line)}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.pic svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.btn{border:1px solid var(--line);background:var(--surface);padding:12px 14px;border-radius:10px;font-weight:700}
+.btn.small{padding:8px 12px;font-size:14px}
+.btn.primary{background:var(--mat);color:var(--mat-ink);border-color:var(--mat)}
+.btn.danger{color:var(--project);border-color:var(--project);background:transparent}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg button{border:2px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 2px;font-weight:700;font-size:15px;min-width:0}
+.seg button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.stepper{display:flex;align-items:center;gap:12px}
+.stepper button{width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:26px;font-weight:700}
+.stepper output{font-family:var(--display);font-size:38px;font-weight:800;min-width:56px;text-align:center}
+.actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.actions .btn{flex:1 1 0;min-width:0}
+.tagrow{display:flex;gap:6px;flex-wrap:wrap}
+.tg{border:1px solid var(--line);background:var(--surface);padding:6px 12px;border-radius:999px;font-size:14px;font-weight:600}
+button.tg[aria-pressed="true"]{background:var(--mat);color:var(--mat-ink);border-color:var(--mat)}
+span.tg{color:var(--muted)}
+.detail .big{font-family:var(--display);font-size:44px;font-weight:800;line-height:1}
+.detail .big small{font-size:20px;color:var(--muted);font-weight:700}
+.detail .facts{color:var(--muted);margin:6px 0 10px}
+.detail .notes{white-space:pre-wrap;background:var(--surface);padding:12px;border-radius:10px;margin:10px 0}
+.detail .pic{margin-bottom:10px}
+.hist{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}
+.hist li{display:flex;justify-content:space-between;background:var(--surface);padding:8px 12px;border-radius:8px;font-size:14px}
+.sub-h{font-family:var(--display);font-size:18px;margin:14px 0 4px}
+.hint{color:var(--muted);font-size:13px}
+.toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:600;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+.toast.show{opacity:1}
+.hidden{display:none!important}
+
+/* hold marking */
+.annot{position:fixed;inset:0;background:#0b0e14;color:#fff;z-index:70;display:none;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.annot.open{display:flex}
+.annbar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px}
+.annbar strong{font-family:var(--display);font-size:22px}
+.annbar .btn{background:#171d29;border-color:#3a4457;color:#fff}
+.annbar .btn.primary{background:var(--mat);border-color:var(--mat);color:var(--mat-ink)}
+.annwrap{flex:1;display:grid;place-items:center;overflow:hidden;padding:4px 8px;min-height:0}
+.annot .pic{width:min(100%,calc((100vh - 270px)*var(--r,.75)));background:#10151d;border-radius:10px}
+.anntools{padding:10px 14px 14px;display:grid;gap:10px}
+.tt{display:flex;align-items:center;gap:6px;border:2px solid #3a4457;background:#171d29;color:#fff;border-radius:999px;padding:8px 12px;font-weight:700;font-size:14px}
+.tt[aria-pressed="true"]{border-color:#fff}
+.tt i{width:14px;height:14px;border-radius:50%;border:3px solid var(--c);display:block}
+.annot .seg button{background:#171d29;border-color:#3a4457;color:#fff;padding:8px 4px}
+.annot .seg button[aria-pressed="true"]{background:#fff;color:#0b0e14;border-color:#fff}
+.annot .hint{color:#9aa5b6;margin:0}
+.annot .btn{background:#171d29;border-color:#3a4457;color:#fff}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1>Climb Log</h1>
+    <span class="sub" id="subtitle"></span>
+  </header>
+
+  <main>
+    <section id="view-climbs">
+      <div id="sessionBar"></div>
+      <div class="filters">
+        <input type="search" id="q" placeholder="Search name, place, notes or style" aria-label="Search climbs">
+        <div class="chips" id="statusChips" role="group" aria-label="Filter by result">
+          <button class="chip" data-s="all" aria-pressed="true">All</button>
+          <button class="chip" data-s="flash" aria-pressed="false">Flashed</button>
+          <button class="chip" data-s="sent" aria-pressed="false">Sent</button>
+          <button class="chip" data-s="project" aria-pressed="false">Projects</button>
+        </div>
+        <div class="row">
+          <select id="sort" aria-label="Sort climbs">
+            <option value="new">Newest</option>
+            <option value="hard">Hardest</option>
+            <option value="att">Tries</option>
+          </select>
+          <select id="wallFilter" aria-label="Filter by wall status">
+            <option value="all">All</option>
+            <option value="active">On wall</option>
+            <option value="reset">Reset</option>
+          </select>
+          <select id="tagFilter" aria-label="Filter by style"><option value="">Any style</option></select>
+        </div>
+      </div>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <section id="view-projects" class="hidden"></section>
+    <section id="view-stats" class="hidden"></section>
+
+    <section id="view-settings" class="hidden">
+      <div class="field">
+        <label for="system">Grade system</label>
+        <select id="system">
+          <option value="v">V-scale (V0, V1, V2…)</option>
+          <option value="font">Fontainebleau (6A, 6B, 7A…)</option>
+          <option value="colour">Gym colours</option>
+        </select>
+        <span class="hint">Climbs you've already logged keep the grade you gave them.</span>
+      </div>
+      <h2>Wall reset</h2>
+      <p class="hint">When a gym strips a section, mark every route you logged there as reset. They stay in your log but leave the project board.</p>
+      <div class="field"><select id="resetLoc" aria-label="Location to reset"></select></div>
+      <button class="btn" id="resetBtn">Mark routes at this place as reset</button>
+      <h2>Backup</h2>
+      <p class="hint">Your climbs and photos are stored only on this device. Save a backup file now and then, especially before clearing browser data or changing phone.</p>
+      <div class="actions">
+        <button class="btn primary" id="exportBtn">Save backup</button>
+        <button class="btn" id="importBtn">Restore backup</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json,.json" class="hidden">
+      <p class="hint" id="storageNote" style="margin-top:18px"></p>
+    </section>
+  </main>
+</div>
+
+<button class="fab" id="addBtn" aria-label="Add a climb">+ Log climb</button>
+
+<nav class="tabs" aria-label="Main">
+  <div class="in" role="tablist">
+    <button role="tab" data-tab="climbs" aria-selected="true">Climbs</button>
+    <button role="tab" data-tab="projects" aria-selected="false">Projects</button>
+    <button role="tab" data-tab="stats" aria-selected="false">Stats</button>
+    <button role="tab" data-tab="settings" aria-selected="false">Settings</button>
+  </div>
+</nav>
+
+<div class="scrim" id="scrim"></div>
+
+<!-- Add / edit sheet -->
+<div class="sheet" id="editSheet" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+  <h3 id="editTitle">Log a climb</h3>
+  <div class="field">
+    <div class="photo-box" id="photoBox"><span>No photo yet</span></div>
+    <div class="row">
+      <button class="btn" id="takeBtn" type="button">Take photo</button>
+      <button class="btn" id="pickBtn" type="button">Choose photo</button>
+    </div>
+    <button class="btn primary hidden" id="markBtn" type="button">Mark holds</button>
+    <input type="file" id="camInput" accept="image/*" capture="environment" class="hidden">
+    <input type="file" id="libInput" accept="image/*" class="hidden">
+  </div>
+  <div class="field"><label for="fName">Name (optional)</label><input id="fName" type="text" placeholder="e.g. Green overhang by the door"></div>
+  <div class="row">
+    <div class="field"><label for="fGrade">Set grade</label><select id="fGrade"></select></div>
+    <div class="field"><label for="fMy">Your grade</label><select id="fMy"></select></div>
+  </div>
+  <div class="field"><label for="fDate">Date</label><input id="fDate" type="date"></div>
+  <div class="field">
+    <span class="lab">Result</span>
+    <div class="seg" id="fStatus">
+      <button type="button" data-v="project" aria-pressed="false">Project</button>
+      <button type="button" data-v="sent" aria-pressed="true">Sent</button>
+      <button type="button" data-v="flash" aria-pressed="false">Flash</button>
+    </div>
+  </div>
+  <div class="field hidden" id="closeField">
+    <span class="lab">How close are you?</span>
+    <div class="seg" id="fClose">
+      <button type="button" data-v="1" aria-pressed="false">Far</button>
+      <button type="button" data-v="2" aria-pressed="false">Getting there</button>
+      <button type="button" data-v="3" aria-pressed="false">Close</button>
+    </div>
+  </div>
+  <div class="field">
+    <span class="lab">Attempts</span>
+    <div class="stepper">
+      <button type="button" id="attDown" aria-label="One fewer attempt">−</button>
+      <output id="attOut" aria-live="polite">1</output>
+      <button type="button" id="attUp" aria-label="One more attempt">+</button>
+    </div>
+  </div>
+  <div class="field">
+    <span class="lab">Style</span>
+    <div class="tagrow" id="tagRow"></div>
+    <div class="row"><input id="tagNew" type="text" placeholder="Add your own style" aria-label="Add your own style"><button class="btn small" id="tagAdd" type="button" style="flex:none">Add</button></div>
+  </div>
+  <div class="field"><label for="fLoc">Where</label><input id="fLoc" type="text" placeholder="Gym or crag"></div>
+  <div class="field"><label for="fNotes">Notes</label><textarea id="fNotes" rows="3" placeholder="Beta, holds, what to fix next time"></textarea></div>
+  <div class="actions">
+    <button class="btn" id="cancelBtn" type="button">Cancel</button>
+    <button class="btn primary" id="saveBtn" type="button">Save climb</button>
+  </div>
+  <div class="actions"><button class="btn danger hidden" id="deleteBtn" type="button">Delete climb</button></div>
+</div>
+
+<!-- Detail sheet -->
+<div class="sheet" id="detailSheet" role="dialog" aria-modal="true" aria-label="Climb details"><div class="detail" id="detailBody"></div></div>
+
+<!-- Session summary sheet -->
+<div class="sheet" id="sessionSheet" role="dialog" aria-modal="true" aria-label="Session summary"><div id="sessionBody"></div></div>
+
+<!-- Hold marking -->
+<div class="annot" id="annot" role="dialog" aria-modal="true" aria-label="Mark holds">
+  <div class="annbar">
+    <button class="btn small" id="annCancel" type="button">Cancel</button>
+    <strong>Mark holds</strong>
+    <button class="btn small primary" id="annDone" type="button">Done</button>
+  </div>
+  <div class="annwrap"><div class="pic" id="annStage"><img id="annImg" alt=""><svg id="annSvg" aria-label="Photo of the climb. Tap to circle a hold."></svg></div></div>
+  <div class="anntools">
+    <div class="tagrow" id="annTypes">
+      <button class="tt" type="button" data-t="start" style="--c:#35d07f" aria-pressed="false"><i></i>Start</button>
+      <button class="tt" type="button" data-t="hold" style="--c:#4aa3ff" aria-pressed="true"><i></i>Hold</button>
+      <button class="tt" type="button" data-t="foot" style="--c:#ffb02e" aria-pressed="false"><i></i>Foot</button>
+      <button class="tt" type="button" data-t="top" style="--c:#ff4d6d" aria-pressed="false"><i></i>Top</button>
+    </div>
+    <div class="row">
+      <div class="seg" id="annSizes">
+        <button type="button" data-s="0.025" aria-pressed="false">Small</button>
+        <button type="button" data-s="0.04" aria-pressed="true">Medium</button>
+        <button type="button" data-s="0.06" aria-pressed="false">Large</button>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn" id="annUndo" type="button">Undo</button>
+      <button class="btn" id="annClear" type="button">Clear all</button>
+    </div>
+    <p class="hint" id="annHint">Tap the photo to circle a hold. Tap a circle again to remove it.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= helpers ================= */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(16).slice(2));
+const pad2 = n => String(n).padStart(2, '0');
+const dateStr = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const todayStr = () => dateStr(new Date());
+const parseDay = s => new Date((s || todayStr()) + 'T12:00:00');
+const fmtDate = s => { try { return parseDay(s).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); } catch { return s; } };
+const fmtDay = t => new Date(t).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+const fmtDur = ms => { const m = Math.max(0, Math.round(ms / 60000)); return m >= 60 ? `${Math.floor(m / 60)}h ${pad2(m % 60)}m` : `${m}m`; };
+const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+let toastTimer;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200); }
+
+/* ================= constants ================= */
+const GRADES = {
+  v: ['VB','V0','V1','V2','V3','V4','V5','V6','V7','V8','V9','V10','V11','V12','V13','V14','V15','V16','V17'],
+  font: ['4','4+','5','5+','6A','6A+','6B','6B+','6C','6C+','7A','7A+','7B','7B+','7C','7C+','8A','8A+','8B','8B+','8C'],
+  colour: ['White','Yellow','Green','Blue','Orange','Red','Purple','Black','Pink']
+};
+const rank = g => { for (const k of Object.keys(GRADES)) { const i = GRADES[k].indexOf(g); if (i > -1) return i; } return -1; };
+const PRESET_TAGS = ['Crimpy','Slab','Overhang','Roof','Dyno','Sloper','Compression','Technical','Powerful','Pinchy','Balance','Mantle'];
+const MARK = { start: { c: '#35d07f' }, hold: { c: '#4aa3ff' }, foot: { c: '#ffb02e' }, top: { c: '#ff4d6d' } };
+const CLOSE = { 3: 'Close', 2: 'Getting there', 1: 'Far', 0: 'Not rated' };
+const label = s => ({ flash: 'Flashed', sent: 'Sent', project: 'Project' }[s] || s);
+
+/* ================= settings ================= */
+let settings = { system: 'v' };
+try { Object.assign(settings, JSON.parse(localStorage.getItem('climblog.settings') || '{}')); } catch {}
+const saveSettings = () => { try { localStorage.setItem('climblog.settings', JSON.stringify(settings)); } catch {} };
+
+/* ================= IndexedDB ================= */
+let db;
+function openDB(){
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('climblog', 2);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      if (!d.objectStoreNames.contains('climbs')) d.createObjectStore('climbs', { keyPath: 'id' });
+      if (!d.objectStoreNames.contains('sessions')) d.createObjectStore('sessions', { keyPath: 'id' });
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+const tx = (store, mode, fn) => new Promise((res, rej) => {
+  const t = db.transaction(store, mode); const out = fn(t.objectStore(store));
+  t.oncomplete = () => res(out && out.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+});
+const dbAll = store => tx(store, 'readonly', s => s.getAll());
+const dbPut = (store, o) => tx(store, 'readwrite', s => s.put(o));
+const dbDel = (store, id) => tx(store, 'readwrite', s => s.delete(id));
+
+/* ================= state ================= */
+let climbs = [], sessions = [];
+let tab = 'climbs';
+let filter = { q: '', status: 'all', sort: 'new', wall: 'all', tag: '' };
+let editing = null, draft = null;
+const turls = new Map(), purls = new Map();
+const thumbUrl = c => { const b = c.thumb || c.photo; if (!b) return ''; if (!turls.has(c.id)) turls.set(c.id, URL.createObjectURL(b)); return turls.get(c.id); };
+const photoUrl = c => { if (!c.photo) return ''; if (!purls.has(c.id)) purls.set(c.id, URL.createObjectURL(c.photo)); return purls.get(c.id); };
+const dropUrls = id => { [turls, purls].forEach(m => { if (m.has(id)) { URL.revokeObjectURL(m.get(id)); m.delete(id); } }); };
+
+function normalize(c){
+  c.marks = c.marks || []; c.tags = c.tags || []; c.myGrade = c.myGrade || ''; c.wall = c.wall || 'active';
+  c.closeness = c.closeness || 0; c.sessionId = c.sessionId || null;
+  if (!Array.isArray(c.attemptLog) || !c.attemptLog.length) {
+    const n = Math.max(1, c.attempts || 1), t = parseDay(c.date).getTime();
+    c.attemptLog = Array.from({ length: n }, (_, i) => ({ t: t + i * 60000, r: (i === n - 1 && c.status !== 'project') ? 'send' : 'fall' }));
+  }
+  c.attempts = c.attemptLog.length;
+  return c;
+}
+const climbDate = c => c.sentDate || c.date;
+const allTags = () => [...new Set(climbs.flatMap(c => c.tags))].sort((a, b) => a.localeCompare(b));
+const activeSession = () => sessions.find(s => !s.end);
+
+/* ================= photos & marks ================= */
+async function decode(blob){
+  try { return await createImageBitmap(blob, { imageOrientation: 'from-image' }); }
+  catch { return await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(blob); }); }
+}
+async function shrink(file, max = 1400, q = 0.82){
+  const bmp = await decode(file);
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  if (bmp.close) bmp.close();
+  const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', q));
+  return { blob, w: c.width, h: c.height };
+}
+async function ensureDims(o){
+  if (o.photo && !o.photoW) { try { const b = await decode(o.photo); o.photoW = b.width; o.photoH = b.height; if (b.close) b.close(); } catch {} }
+}
+function marksSVG(marks, W, H){
+  return marks.map(m => {
+    const cx = (m.x * W).toFixed(1), cy = (m.y * H).toFixed(1), r = (m.r * W).toFixed(1), col = (MARK[m.t] || MARK.hold).c;
+    return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(0,0,0,.65)" stroke-width="${(W * 0.011).toFixed(1)}"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${col}" stroke-width="${(W * 0.006).toFixed(1)}"/>`;
+  }).join('');
+}
+function drawMarks(ctx, w, h, marks){
+  marks.forEach(m => {
+    ctx.beginPath(); ctx.arc(m.x * w, m.y * h, m.r * w, 0, Math.PI * 2);
+    ctx.lineWidth = Math.max(3, w * 0.011); ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.stroke();
+    ctx.lineWidth = Math.max(2, w * 0.006); ctx.strokeStyle = (MARK[m.t] || MARK.hold).c; ctx.stroke();
+  });
+}
+async function renderThumb(photo, marks, max = 640){
+  const bmp = await decode(photo);
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'); x.drawImage(bmp, 0, 0, w, h); drawMarks(x, w, h, marks);
+  if (bmp.close) bmp.close();
+  return new Promise(res => c.toBlob(res, 'image/jpeg', 0.8));
+}
+const ratio = o => (o.photoW && o.photoH) ? o.photoW / o.photoH : 0.75;
+function picHTML(o, url, svgId){
+  const W = o.photoW || 1000, H = o.photoH || 1333;
+  return `<div class="pic" style="--r:${ratio(o)}"><img alt="Photo of ${esc(o.name || 'the climb')}" src="${url}"><svg ${svgId ? `id="${svgId}"` : ''} viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${marksSVG(o.marks || [], W, H)}</svg></div>`;
+}
+
+/* ================= grades & stats helpers ================= */
+function gradeDiff(c){
+  if (!c.myGrade || !c.grade) return null;
+  for (const k of Object.keys(GRADES)) {
+    const a = GRADES[k].indexOf(c.grade), b = GRADES[k].indexOf(c.myGrade);
+    if (a > -1 && b > -1) return b - a;
+  }
+  return null;
+}
+const feel = d => d === 0 ? 'about right' : d > 0 ? `felt ${d === 1 ? 'a grade' : d + ' grades'} harder` : `felt ${d === -1 ? 'a grade' : -d + ' grades'} easier`;
+const sendsOf = list => list.filter(c => c.status !== 'project');
+function summarize(list){
+  const sends = sendsOf(list);
+  const hardest = sends.map(c => c.grade).filter(g => rank(g) > -1).sort((a, b) => rank(b) - rank(a))[0] || '–';
+  return { n: list.length, sends: sends.length, flashes: list.filter(c => c.status === 'flash').length, tries: list.reduce((s, c) => s + c.attempts, 0), hardest };
+}
+const mondayOf = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+function weekly(n = 12){
+  const start = mondayOf(new Date()), weeks = [];
+  for (let i = n - 1; i >= 0; i--) { const s = new Date(start); s.setDate(s.getDate() - 7 * i); const e = new Date(s); e.setDate(e.getDate() + 7); weeks.push({ s, e, list: [] }); }
+  climbs.forEach(c => { const d = parseDay(climbDate(c)); const w = weeks.find(w => d >= w.s && d < w.e); if (w) w.list.push(c); });
+  const labels = {};
+  weeks.forEach(w => {
+    const sends = sendsOf(w.list).filter(c => rank(c.grade) > -1);
+    w.hard = sends.length ? Math.max(...sends.map(c => rank(c.grade))) : -1;
+    sends.forEach(c => { labels[rank(c.grade)] = labels[rank(c.grade)] || c.grade; });
+    w.volume = sends.reduce((s, c) => s + rank(c.grade) + 1, 0);
+  });
+  return { weeks, labels };
+}
+function hardestChart({ weeks, labels }){
+  const pts = weeks.map((w, i) => ({ i, r: w.hard })).filter(p => p.r > -1);
+  if (pts.length < 2) return '<p class="hint" style="padding:8px">Log sends in at least two different weeks to see your hardest grade over time.</p>';
+  let lo = Math.min(...pts.map(p => p.r)), hi = Math.max(...pts.map(p => p.r));
+  if (lo === hi) { lo = Math.max(0, lo - 1); hi = hi + 1; }
+  const W = 320, H = 150, pl = 36, pr = 10, pt = 12, pb = 22;
+  const x = i => pl + i * (W - pl - pr) / (weeks.length - 1), y = r => pt + (hi - r) * (H - pt - pb) / (hi - lo);
+  const step = Math.max(1, Math.ceil((hi - lo + 1) / 5));
+  let grid = '';
+  for (let r = lo; r <= hi; r += step) grid += `<line x1="${pl}" x2="${W - pr}" y1="${y(r)}" y2="${y(r)}" stroke="var(--line)"/><text x="${pl - 6}" y="${y(r) + 3}" text-anchor="end">${esc(labels[r] || '')}</text>`;
+  const line = pts.map(p => `${x(p.i).toFixed(1)},${y(p.r).toFixed(1)}`).join(' ');
+  const dots = pts.map(p => `<circle cx="${x(p.i).toFixed(1)}" cy="${y(p.r).toFixed(1)}" r="3.5" fill="var(--mat)"/>`).join('');
+  const first = weeks[0].s.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Hardest send per week">${grid}<polyline points="${line}" fill="none" stroke="var(--mat)" stroke-width="2.5" stroke-linejoin="round"/>${dots}<text x="${pl}" y="${H - 6}">${first}</text><text x="${W - pr}" y="${H - 6}" text-anchor="end">This week</text></svg>`;
+}
+function volumeChart({ weeks }){
+  const max = Math.max(...weeks.map(w => w.volume));
+  if (!max) return '<p class="hint" style="padding:8px">No sends in the last 12 weeks yet.</p>';
+  const W = 320, H = 130, pl = 8, pr = 8, pt = 12, pb = 22, bw = (W - pl - pr) / weeks.length;
+  const bars = weeks.map((w, i) => { const h = w.volume / max * (H - pt - pb); return `<rect x="${(pl + i * bw + 2).toFixed(1)}" y="${(H - pb - h).toFixed(1)}" width="${(bw - 4).toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="var(--mat)"${i === weeks.length - 1 ? '' : ' opacity=".75"'}/>`; }).join('');
+  const first = weeks[0].s.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Weekly volume score">${bars}<text x="${pl}" y="${H - 6}">${first}</text><text x="${W - pr}" y="${H - 6}" text-anchor="end">This week</text></svg>`;
+}
+
+/* ================= rendering: climbs ================= */
+function visible(){
+  const q = filter.q.trim().toLowerCase();
+  const list = climbs.filter(c =>
+    (filter.status === 'all' || c.status === filter.status) &&
+    (filter.wall === 'all' || c.wall === filter.wall) &&
+    (!filter.tag || c.tags.includes(filter.tag)) &&
+    (!q || [c.name, c.location, c.notes, c.grade, c.tags.join(' ')].some(v => (v || '').toLowerCase().includes(q))));
+  const by = {
+    new: (a, b) => climbDate(b).localeCompare(climbDate(a)) || b.created - a.created,
+    hard: (a, b) => rank(b.grade) - rank(a.grade) || b.created - a.created,
+    att: (a, b) => b.attempts - a.attempts || b.created - a.created
+  }[filter.sort];
+  return list.sort(by);
+}
+function renderTagFilter(){
+  const tags = allTags();
+  if (filter.tag && !tags.includes(filter.tag)) filter.tag = '';
+  $('#tagFilter').innerHTML = '<option value="">Any style</option>' + tags.map(t => `<option ${t === filter.tag ? 'selected' : ''}>${esc(t)}</option>`).join('');
+}
+function renderGrid(){
+  const list = visible();
+  $('#subtitle').textContent = climbs.length ? `${climbs.length} logged` : '';
+  if (!list.length) {
+    $('#grid').innerHTML = climbs.length
+      ? '<div class="empty"><strong>No matches</strong>Try a different search or filter.</div>'
+      : '<div class="empty"><strong>Nothing logged yet</strong>Tap “Log climb”, snap the problem, circle the holds and record how it went.</div>';
+    return;
+  }
+  $('#grid').innerHTML = list.map(c => `
+    <button class="card ${c.wall === 'reset' ? 'gone' : ''}" data-id="${esc(c.id)}">
+      ${(c.thumb || c.photo) ? `<img class="ph ${c.marks.length ? 'fit' : ''}" loading="lazy" alt="" src="${thumbUrl(c)}">` : '<div class="ph none">▲</div>'}
+      <span class="tag ${c.status}">${esc(c.grade || '?')}</span>
+      ${c.wall === 'reset' ? '<span class="gone-flag">Reset</span>' : ''}
+      <div class="meta"><b>${esc(c.name || c.location || 'Untitled climb')}</b>
+      <span>${label(c.status)} · ${plural(c.attempts, 'try', 'tries')}</span></div>
+    </button>`).join('');
+}
+function renderSessionBar(){
+  const s = activeSession(), el = $('#sessionBar');
+  if (s) {
+    const n = climbs.filter(c => c.sessionId === s.id).length;
+    el.innerHTML = `<div class="banner live"><div><b>Session in progress</b><small>${esc(s.location || 'No location')} · ${fmtDur(Date.now() - s.start)} · ${plural(n, 'climb', 'climbs')}</small></div><button class="btn small" id="endSession">End</button></div>`;
+  } else {
+    el.innerHTML = `<div class="banner"><div><b>Climbing today?</b><small>Start a session to get a summary at the end.</small></div><button class="btn small primary" id="startSession">Start</button></div>`;
+  }
+}
+
+/* ================= rendering: projects ================= */
+function renderProjects(){
+  const el = $('#view-projects');
+  const ps = climbs.filter(c => c.status === 'project');
+  if (!ps.length) { el.innerHTML = '<div class="empty"><strong>No projects</strong>Log a climb as “Project” and it will show up here, sorted by how close you are.</div>'; return; }
+  const row = c => {
+    const days = new Set(c.attemptLog.map(a => new Date(a.t).toDateString())).size;
+    const last = c.attemptLog[c.attemptLog.length - 1];
+    return `<button class="prow" data-id="${esc(c.id)}">
+      ${(c.thumb || c.photo) ? `<img alt="" src="${thumbUrl(c)}" style="${c.marks.length ? 'object-fit:contain;background:#10151d' : ''}">` : '<span class="nophoto">▲</span>'}
+      <span class="tx"><b>${esc(c.name || c.location || 'Untitled climb')}</b><small>${plural(c.attempts, 'try', 'tries')} over ${plural(days, 'day', 'days')}</small><small>Last tried ${fmtDay(last.t)}</small></span>
+      <span class="g">${esc(c.grade)}</span></button>`;
+  };
+  const lastT = c => c.attemptLog[c.attemptLog.length - 1].t;
+  const on = ps.filter(c => c.wall !== 'reset'), gone = ps.filter(c => c.wall === 'reset');
+  let html = '';
+  [3, 2, 1, 0].forEach(k => {
+    const g = on.filter(c => c.closeness === k).sort((a, b) => lastT(b) - lastT(a));
+    if (g.length) html += `<h2>${CLOSE[k]} <small style="color:var(--muted)">${g.length}</small></h2>` + g.map(row).join('');
+  });
+  if (gone.length) html += `<h2>No longer on the wall</h2>` + gone.map(row).join('');
+  el.innerHTML = html || '<div class="empty"><strong>No projects on the wall</strong>All your projects have been reset.</div>';
+}
+
+/* ================= rendering: stats ================= */
+function renderStats(){
+  const el = $('#view-stats');
+  if (!climbs.length) { el.innerHTML = '<div class="empty"><strong>No stats yet</strong>Log a few climbs and they\'ll show up here.</div>'; return; }
+  const sm = summarize(climbs), sends = sendsOf(climbs);
+  const avg = (sm.tries / sm.n).toFixed(1), rate = Math.round(sm.sends / sm.n * 100);
+  const wk = weekly(12);
+  const thisWeek = wk.weeks[wk.weeks.length - 1].list.length;
+
+  // grade distribution
+  const dist = {}; sends.forEach(c => { dist[c.grade] = (dist[c.grade] || 0) + 1; });
+  const keys = Object.keys(dist).sort((a, b) => rank(a) - rank(b));
+  const max = Math.max(1, ...Object.values(dist));
+
+  // styles
+  const styles = allTags().map(t => {
+    const l = climbs.filter(c => c.tags.includes(t)), s = sendsOf(l).length;
+    return { t, n: l.length, rate: Math.round(s / l.length * 100), avg: (l.reduce((a, c) => a + c.attempts, 0) / l.length).toFixed(1) };
+  }).sort((a, b) => b.n - a.n);
+
+  // set vs your grade
+  const cmp = climbs.map(c => ({ c, d: gradeDiff(c) })).filter(x => x.d !== null);
+  let cmpHTML = '<p class="hint">Add “Your grade” when logging a climb to compare it with the set grade.</p>';
+  if (cmp.length) {
+    const mean = a => a.reduce((s, x) => s + x.d, 0) / a.length;
+    const phrase = m => Math.abs(m) < 0.25 ? 'about right' : m > 0 ? `${m.toFixed(1)} harder` : `${(-m).toFixed(1)} easier`;
+    const byLoc = {}; cmp.forEach(x => { const k = x.c.location || 'No location'; (byLoc[k] = byLoc[k] || []).push(x); });
+    cmpHTML = `<div class="list"><div class="listrow"><span><b>Overall</b><small>${plural(cmp.length, 'climb', 'climbs')} compared</small></span><span>${phrase(mean(cmp))}</span></div>` +
+      Object.entries(byLoc).filter(([, a]) => a.length >= 2).map(([k, a]) => `<div class="listrow"><span><b>${esc(k)}</b><small>${plural(a.length, 'climb', 'climbs')}</small></span><span>${phrase(mean(a))}</span></div>`).join('') + '</div>' +
+      '<p class="hint">Compared with the set grade, you rate climbs this many grades harder or easier.</p>';
+  }
+
+  // sessions
+  const done = sessions.filter(s => s.end).sort((a, b) => b.start - a.start);
+  const sessHTML = done.length ? `<div class="list">${done.slice(0, 20).map(s => {
+    const l = climbs.filter(c => c.sessionId === s.id), m = summarize(l);
+    return `<button class="listrow" data-sid="${esc(s.id)}"><span><b>${fmtDay(s.start)}</b><small>${esc(s.location || 'No location')} · ${fmtDur(s.end - s.start)}</small></span><span>${plural(m.n, 'climb', 'climbs')} · best ${esc(m.hardest)}</span></button>`;
+  }).join('')}</div>` : '<p class="hint">Sessions you finish will be listed here.</p>';
+
+  el.innerHTML = `
+    <div class="stats">
+      <div class="stat"><div class="n">${sm.n}</div><div class="l">Climbs logged</div></div>
+      <div class="stat"><div class="n">${esc(sm.hardest)}</div><div class="l">Hardest send</div></div>
+      <div class="stat"><div class="n">${rate}%</div><div class="l">Sent or flashed</div></div>
+      <div class="stat"><div class="n">${sm.flashes}</div><div class="l">Flashes</div></div>
+      <div class="stat"><div class="n">${avg}</div><div class="l">Average tries</div></div>
+      <div class="stat"><div class="n">${thisWeek}</div><div class="l">Climbs this week</div></div>
+    </div>
+    <h2>Hardest send per week</h2><div class="chartbox">${hardestChart(wk)}</div>
+    <h2>Weekly volume</h2><div class="chartbox">${volumeChart(wk)}</div>
+    <p class="hint">Volume adds up a point for each grade step of every send, so harder climbs count for more.</p>
+    <h2>Sends by grade</h2>
+    <div class="bars">${keys.length ? keys.map(k => `<div class="bar"><b>${esc(k)}</b><div class="t"><i style="width:${dist[k] / max * 100}%"></i></div><span>${dist[k]}</span></div>`).join('') : '<p class="hint">No sends yet.</p>'}</div>
+    <h2>By style</h2>
+    ${styles.length ? `<div class="bars">${styles.map(s => `<div class="bar"><b>${esc(s.t)}</b><div class="t"><i style="width:${s.rate}%"></i></div><span>${s.rate}% · ${s.n}</span></div>`).join('')}</div><p class="hint">Bars show how often you send each style. The number is how many climbs you've logged.</p>` : '<p class="hint">Tag climbs with a style to see which ones you send and which you avoid.</p>'}
+    <h2>Set grade vs yours</h2>${cmpHTML}
+    <h2>Sessions</h2>${sessHTML}`;
+}
+
+/* ================= rendering: settings ================= */
+function renderSettings(){
+  const locs = [...new Set(climbs.filter(c => c.wall !== 'reset' && c.location).map(c => c.location))].sort();
+  $('#resetLoc').innerHTML = locs.length ? locs.map(l => `<option>${esc(l)}</option>`).join('') : '<option value="">No locations logged yet</option>';
+  $('#resetBtn').disabled = !locs.length;
+}
+
+function renderAll(){
+  renderTagFilter(); renderGrid(); renderSessionBar();
+  if (tab === 'projects') renderProjects();
+  if (tab === 'stats') renderStats();
+  if (tab === 'settings') renderSettings();
+}
+function showTab(name){
+  tab = name;
+  $$('nav.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+  ['climbs', 'projects', 'stats', 'settings'].forEach(t => $('#view-' + t).classList.toggle('hidden', t !== name));
+  $('#addBtn').classList.toggle('hidden', name === 'stats' || name === 'settings');
+  renderAll(); window.scrollTo(0, 0);
+}
+
+/* ================= sheets ================= */
+let lastFocus;
+function openSheet(id){ lastFocus = document.activeElement; $('#scrim').classList.add('open'); $(id).classList.add('open'); }
+function closeSheets(){ $('#scrim').classList.remove('open'); $$('.sheet').forEach(s => s.classList.remove('open')); if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+$('#scrim').addEventListener('click', closeSheets);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#annot').classList.contains('open')) closeAnnot(false); else closeSheets(); } });
+
+/* ---- edit sheet ---- */
+function gradeOptions(current, blank){
+  const list = [...GRADES[settings.system]];
+  if (current && !list.includes(current)) list.unshift(current);
+  return (blank ? '<option value="">–</option>' : '') + list.map(g => `<option ${g === current ? 'selected' : ''}>${esc(g)}</option>`).join('');
+}
+function renderPhotoBox(){
+  const box = $('#photoBox');
+  if (draft.photo) {
+    if (draft._preview) URL.revokeObjectURL(draft._preview);
+    draft._preview = URL.createObjectURL(draft.photo);
+    box.className = 'photo-box has'; box.innerHTML = picHTML(draft, draft._preview);
+  } else { box.className = 'photo-box'; box.innerHTML = '<span>No photo yet</span>'; }
+  $('#markBtn').classList.toggle('hidden', !draft.photo);
+  $('#markBtn').textContent = draft.marks.length ? `Edit holds (${draft.marks.length} marked)` : 'Mark holds';
+}
+function renderTagRow(){
+  const set = new Set([...PRESET_TAGS, ...allTags(), ...draft.tags]);
+  $('#tagRow').innerHTML = [...set].map(t => `<button type="button" class="tg" data-t="${esc(t)}" aria-pressed="${draft.tags.includes(t)}">${esc(t)}</button>`).join('');
+}
+function renderStatusUI(){
+  $$('#fStatus button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === draft.status)));
+  $('#closeField').classList.toggle('hidden', draft.status !== 'project');
+  $$('#fClose button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === draft.closeness)));
+  $('#attOut').textContent = draft.attemptLog.length;
+}
+function setStatus(v){
+  draft.status = v;
+  if (v === 'flash') draft.attemptLog = [{ t: draft.attemptLog[0] ? draft.attemptLog[0].t : Date.now(), r: 'send' }];
+  renderStatusUI();
+}
+async function onPhoto(file){
+  if (!file) return;
+  try {
+    const { blob, w, h } = await shrink(file);
+    draft.photo = blob; draft.photoW = w; draft.photoH = h; draft.marks = [];
+    renderPhotoBox();
+    toast('Photo added. Tap “Mark holds” to circle the route.');
+  } catch { toast('Could not read that photo'); }
+}
+async function openEdit(c){
+  editing = c || null;
+  const s = activeSession();
+  draft = c ? { ...c, marks: c.marks.map(m => ({ ...m })), tags: [...c.tags], attemptLog: c.attemptLog.map(a => ({ ...a })) }
+    : { id: uid(), photo: null, thumb: null, photoW: 0, photoH: 0, marks: [], tags: [], name: '', grade: '', myGrade: '', status: 'sent', closeness: 0,
+        attemptLog: [{ t: Date.now(), r: 'fall' }], location: s ? s.location : (localStorage.getItem('climblog.lastLoc') || ''), notes: '',
+        date: todayStr(), created: Date.now(), wall: 'active', sessionId: s ? s.id : null };
+  await ensureDims(draft);
+  $('#editTitle').textContent = c ? 'Edit climb' : 'Log a climb';
+  $('#fName').value = draft.name; $('#fLoc').value = draft.location; $('#fNotes').value = draft.notes; $('#fDate').value = draft.date;
+  $('#fGrade').innerHTML = gradeOptions(draft.grade, false);
+  if (!draft.grade) $('#fGrade').selectedIndex = Math.min(2, $('#fGrade').options.length - 1);
+  $('#fMy').innerHTML = gradeOptions(draft.myGrade, true);
+  $('#tagNew').value = '';
+  renderPhotoBox(); renderTagRow(); renderStatusUI();
+  $('#deleteBtn').classList.toggle('hidden', !c);
+  $('#editSheet').scrollTop = 0;
+  openSheet('#editSheet');
+}
+async function saveDraft(){
+  const btn = $('#saveBtn'); btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    draft.name = $('#fName').value.trim(); draft.location = $('#fLoc').value.trim(); draft.notes = $('#fNotes').value.trim();
+    draft.date = $('#fDate').value || todayStr(); draft.grade = $('#fGrade').value; draft.myGrade = $('#fMy').value;
+    if (!editing && draft.date !== todayStr()) { const base = parseDay(draft.date).getTime(); draft.attemptLog = draft.attemptLog.map((a, i) => ({ ...a, t: base + i * 60000 })); }
+    if (draft.status === 'project') { draft.attemptLog.forEach(a => { a.r = 'fall'; }); draft.sentDate = ''; }
+    else {
+      if (!draft.attemptLog.some(a => a.r === 'send')) draft.attemptLog[draft.attemptLog.length - 1].r = 'send';
+      if (draft.attemptLog.length === 1) draft.status = 'flash';
+      if (editing && editing.status === 'project' && !draft.sentDate) draft.sentDate = todayStr();
+    }
+    draft.attempts = draft.attemptLog.length;
+    draft.thumb = draft.photo ? await renderThumb(draft.photo, draft.marks) : null;
+    const clean = { ...draft }; delete clean._preview;
+    await dbPut('climbs', clean);
+    try { localStorage.setItem('climblog.lastLoc', clean.location); } catch {}
+    if (draft._preview) URL.revokeObjectURL(draft._preview);
+    dropUrls(clean.id);
+    if (editing) Object.assign(editing, clean); else climbs.push(clean);
+    closeSheets(); renderAll(); toast('Climb saved');
+  } catch (e) { toast('Could not save. Storage may be full.'); }
+  btn.disabled = false; btn.textContent = 'Save climb';
+}
+
+/* ---- detail sheet ---- */
+function historyHTML(c){
+  const days = [];
+  c.attemptLog.forEach(a => {
+    const k = new Date(a.t).toDateString(); let d = days.find(x => x.k === k);
+    if (!d) { d = { k, t: a.t, n: 0, send: false }; days.push(d); }
+    d.n++; if (a.r === 'send') d.send = true;
+  });
+  return `<ul class="hist">${days.map(d => `<li><span>${fmtDay(d.t)}</span><span>${plural(d.n, 'try', 'tries')}${d.send ? ' · sent' : ''}</span></li>`).join('')}</ul>`;
+}
+function openDetail(id){
+  const c = climbs.find(x => x.id === id); if (!c) return;
+  const d = gradeDiff(c);
+  $('#detailBody').dataset.id = id;
+  $('#detailBody').innerHTML = `
+    ${c.photo ? picHTML(c, photoUrl(c), 'detSvg') : ''}
+    ${c.marks.length ? '<div class="actions" style="margin:0 0 8px"><button class="btn small" data-act="holds">Hide holds</button></div>' : ''}
+    <div class="big">${esc(c.grade)} <small>${label(c.status)}</small></div>
+    <div class="facts">${esc(c.name || 'Untitled climb')}<br>${plural(c.attempts, 'try', 'tries')} · ${fmtDate(climbDate(c))}${c.location ? ' · ' + esc(c.location) : ''}${c.wall === 'reset' ? '<br>Reset from the wall' + (c.resetDate ? ' on ' + fmtDate(c.resetDate) : '') : ''}</div>
+    ${c.myGrade ? `<div class="facts" style="margin-top:-4px">Your grade ${esc(c.myGrade)}${d !== null ? ' · ' + feel(d) : ''}</div>` : ''}
+    ${c.tags.length ? `<div class="tagrow">${c.tags.map(t => `<span class="tg">${esc(t)}</span>`).join('')}</div>` : ''}
+    ${c.notes ? `<div class="notes">${esc(c.notes)}</div>` : ''}
+    ${c.status === 'project' ? `<div class="sub-h">How close are you?</div><div class="seg" id="detClose">${[1, 2, 3].map(k => `<button type="button" data-close="${k}" aria-pressed="${c.closeness === k}">${CLOSE[k]}</button>`).join('')}</div>` : ''}
+    <div class="sub-h">Attempt history</div>${historyHTML(c)}
+    <div class="actions" style="margin-top:14px">
+      <button class="btn" data-act="try">+1 attempt</button>
+      ${c.status === 'project' ? '<button class="btn primary" data-act="send">Sent it!</button>' : ''}
+    </div>
+    <div class="actions">
+      <button class="btn" data-act="wall">${c.wall === 'reset' ? 'Back on the wall' : 'Mark as reset'}</button>
+      <button class="btn" data-act="share">Share card</button>
+    </div>
+    <div class="actions">
+      <button class="btn" data-act="close">Close</button>
+      <button class="btn" data-act="edit">Edit</button>
+    </div>`;
+  openSheet('#detailSheet');
+}
+$('#detailBody').addEventListener('click', async e => {
+  const cl = e.target.closest('[data-close]');
+  const id = $('#detailBody').dataset.id, c = climbs.find(x => x.id === id); if (!c) return;
+  if (cl) { c.closeness = +cl.dataset.close; await dbPut('climbs', c); renderAll(); openDetail(id); return; }
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const act = b.dataset.act;
+  if (act === 'close') return closeSheets();
+  if (act === 'edit') { closeSheets(); setTimeout(() => openEdit(c), 240); return; }
+  if (act === 'holds') { const s = $('#detSvg'); const hide = s.style.display !== 'none'; s.style.display = hide ? 'none' : ''; b.textContent = hide ? 'Show holds' : 'Hide holds'; return; }
+  if (act === 'share') return shareCard(c);
+  if (act === 'wall') {
+    if (c.wall === 'reset') { c.wall = 'active'; c.resetDate = ''; toast('Back on the wall'); }
+    else { c.wall = 'reset'; c.resetDate = todayStr(); toast('Marked as reset'); }
+  }
+  if (act === 'try') { c.attemptLog.push({ t: Date.now(), r: 'fall' }); toast('Attempt added'); }
+  if (act === 'send') {
+    c.attemptLog.push({ t: Date.now(), r: 'send' });
+    c.status = c.attemptLog.length === 1 ? 'flash' : 'sent'; c.sentDate = todayStr(); toast('Nice send!');
+  }
+  c.attempts = c.attemptLog.length;
+  await dbPut('climbs', c); renderAll(); openDetail(id);
+});
+
+/* ---- tags in edit sheet ---- */
+$('#tagRow').addEventListener('click', e => {
+  const b = e.target.closest('.tg'); if (!b) return;
+  const t = b.dataset.t, i = draft.tags.indexOf(t);
+  if (i > -1) draft.tags.splice(i, 1); else draft.tags.push(t);
+  renderTagRow();
+});
+function addCustomTag(){
+  let t = $('#tagNew').value.trim(); if (!t) return;
+  t = t.charAt(0).toUpperCase() + t.slice(1);
+  const found = [...PRESET_TAGS, ...allTags(), ...draft.tags].find(x => x.toLowerCase() === t.toLowerCase());
+  t = found || t;
+  if (!draft.tags.includes(t)) draft.tags.push(t);
+  $('#tagNew').value = ''; renderTagRow();
+}
+$('#tagAdd').addEventListener('click', addCustomTag);
+$('#tagNew').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addCustomTag(); } });
+
+/* ================= hold marking ================= */
+const ann = { tool: 'hold', size: 0.04, marks: [], W: 1000, H: 1333, url: '' };
+function renderAnn(){
+  $('#annSvg').setAttribute('viewBox', `0 0 ${ann.W} ${ann.H}`);
+  $('#annSvg').innerHTML = marksSVG(ann.marks, ann.W, ann.H);
+  $('#annHint').textContent = ann.marks.length ? `${plural(ann.marks.length, 'hold', 'holds')} marked. Tap a circle again to remove it.` : 'Tap the photo to circle a hold. Tap a circle again to remove it.';
+}
+async function openAnnot(){
+  if (!draft.photo) return;
+  await ensureDims(draft);
+  ann.W = draft.photoW || 1000; ann.H = draft.photoH || 1333;
+  ann.marks = draft.marks.map(m => ({ ...m }));
+  if (ann.url) URL.revokeObjectURL(ann.url);
+  ann.url = URL.createObjectURL(draft.photo);
+  $('#annStage').style.setProperty('--r', ann.W / ann.H);
+  $('#annSvg').setAttribute('preserveAspectRatio', 'none');
+  $('#annImg').src = ann.url;
+  renderAnn(); $('#annot').classList.add('open');
+}
+function closeAnnot(save){
+  if (save) { draft.marks = ann.marks; renderPhotoBox(); }
+  $('#annot').classList.remove('open');
+}
+$('#markBtn').addEventListener('click', openAnnot);
+$('#annCancel').addEventListener('click', () => closeAnnot(false));
+$('#annDone').addEventListener('click', () => closeAnnot(true));
+$('#annUndo').addEventListener('click', () => { ann.marks.pop(); renderAnn(); });
+$('#annClear').addEventListener('click', () => { if (!ann.marks.length || confirm('Remove all marks from this photo?')) { ann.marks = []; renderAnn(); } });
+$('#annTypes').addEventListener('click', e => { const b = e.target.closest('.tt'); if (!b) return; ann.tool = b.dataset.t; $$('#annTypes .tt').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+$('#annSizes').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ann.size = +b.dataset.s; $$('#annSizes button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+$('#annSvg').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  const r = e.currentTarget.getBoundingClientRect();
+  const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+  if (fx < 0 || fx > 1 || fy < 0 || fy > 1) return;
+  for (let i = ann.marks.length - 1; i >= 0; i--) {
+    const m = ann.marks[i], dx = (fx - m.x) * ann.W, dy = (fy - m.y) * ann.H;
+    if (Math.hypot(dx, dy) <= m.r * ann.W + ann.W * 0.012) { ann.marks.splice(i, 1); renderAnn(); return; }
+  }
+  ann.marks.push({ x: +fx.toFixed(4), y: +fy.toFixed(4), r: ann.size, t: ann.tool });
+  renderAnn();
+});
+
+/* ================= sessions ================= */
+async function startSession(){
+  if (activeSession()) return;
+  const loc = prompt('Where are you climbing?', localStorage.getItem('climblog.lastLoc') || '');
+  if (loc === null) return;
+  const s = { id: uid(), start: Date.now(), end: null, location: loc.trim() };
+  await dbPut('sessions', s); sessions.push(s);
+  try { localStorage.setItem('climblog.lastLoc', s.location); } catch {}
+  renderSessionBar(); toast('Session started');
+}
+async function endSession(){
+  const s = activeSession(); if (!s) return;
+  s.end = Date.now(); await dbPut('sessions', s);
+  renderAll(); openSessionSummary(s.id);
+}
+function openSessionSummary(id){
+  const s = sessions.find(x => x.id === id); if (!s) return;
+  const l = climbs.filter(c => c.sessionId === id), m = summarize(l);
+  $('#sessionBody').innerHTML = `
+    <h3>${fmtDay(s.start)}</h3>
+    <div class="facts" style="color:var(--muted);margin:-6px 0 12px">${esc(s.location || 'No location')} · ${fmtDur((s.end || Date.now()) - s.start)}</div>
+    <div class="stats">
+      <div class="stat"><div class="n">${m.n}</div><div class="l">Climbs</div></div>
+      <div class="stat"><div class="n">${esc(m.hardest)}</div><div class="l">Hardest send</div></div>
+      <div class="stat"><div class="n">${m.sends}</div><div class="l">Sent or flashed</div></div>
+      <div class="stat"><div class="n">${m.tries}</div><div class="l">Total tries</div></div>
+    </div>
+    ${l.length ? `<div class="sub-h">Climbs</div><div class="list">${l.map(c => `<div class="listrow"><span><b>${esc(c.name || 'Untitled climb')}</b><small>${label(c.status)} · ${plural(c.attempts, 'try', 'tries')}</small></span><b>${esc(c.grade)}</b></div>`).join('')}</div>` : '<p class="hint">No climbs were logged in this session.</p>'}
+    <div class="actions" style="margin-top:14px"><button class="btn" id="sessClose">Close</button></div>`;
+  openSheet('#sessionSheet');
+}
+$('#sessionSheet').addEventListener('click', e => { if (e.target.id === 'sessClose') closeSheets(); });
+$('#sessionBar').addEventListener('click', e => { if (e.target.id === 'startSession') startSession(); if (e.target.id === 'endSession') { if (confirm('End this session?')) endSession(); } });
+setInterval(() => { if (activeSession() && tab === 'climbs') renderSessionBar(); }, 30000);
+
+/* ================= share card ================= */
+async function shareCard(c){
+  try {
+    const W = 1080, H = 1350, PH = 1000, F = '"Avenir Next Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif';
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const x = cv.getContext('2d');
+    x.fillStyle = '#151a23'; x.fillRect(0, 0, W, H);
+    x.fillStyle = '#0d1118'; x.fillRect(0, 0, W, PH);
+    if (c.photo) {
+      const bmp = await decode(c.photo);
+      const k = Math.min(W / bmp.width, PH / bmp.height), dw = bmp.width * k, dh = bmp.height * k, dx = (W - dw) / 2, dy = (PH - dh) / 2;
+      x.drawImage(bmp, dx, dy, dw, dh);
+      x.save(); x.translate(dx, dy); drawMarks(x, dw, dh, c.marks); x.restore();
+      if (bmp.close) bmp.close();
+    } else { x.fillStyle = '#2f394a'; x.font = `800 300px ${F}`; x.textAlign = 'center'; x.fillText('▲', W / 2, PH / 2 + 100); x.textAlign = 'left'; }
+    const col = { flash: '#f2c230', sent: '#2e9e5b', project: '#e5484d' }[c.status];
+    x.fillStyle = col; x.fillRect(0, PH, 18, H - PH);
+    x.fillStyle = '#fff'; x.font = `800 150px ${F}`; x.fillText(c.grade || '', 60, PH + 150);
+    x.font = `700 48px ${F}`; x.fillStyle = col;
+    const txt = c.status === 'flash' ? 'Flashed' : c.status === 'sent' ? `Sent in ${plural(c.attempts, 'try', 'tries')}` : `Project · ${plural(c.attempts, 'try', 'tries')} so far`;
+    x.fillText(txt, 60, PH + 215);
+    x.fillStyle = '#eef1f5'; x.font = `600 40px ${F}`;
+    if (c.name) x.fillText(c.name.slice(0, 38), 60, PH + 275);
+    x.fillStyle = '#9aa5b6'; x.font = `500 34px ${F}`;
+    x.fillText([fmtDate(climbDate(c)), c.location].filter(Boolean).join(' · ').slice(0, 52), 60, PH + 325);
+    x.textAlign = 'right'; x.fillStyle = '#6f8cff'; x.font = `800 36px ${F}`; x.fillText('Climb Log', W - 50, H - 36);
+    const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+    const file = new File([blob], `climb-${(c.grade || 'route').replace(/\W+/g, '')}-${climbDate(c)}.png`, { type: 'image/png' });
+    try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; } }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Card saved');
+  } catch { toast('Could not make the card'); }
+}
+
+/* ================= backup ================= */
+const toDataURL = blob => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); });
+const fromDataURL = async u => (await fetch(u)).blob();
+async function exportBackup(){
+  const out = [];
+  for (const c of climbs) { const o = { ...c }; o.photo = c.photo ? await toDataURL(c.photo) : null; o.thumb = c.thumb ? await toDataURL(c.thumb) : null; out.push(o); }
+  const json = JSON.stringify({ app: 'climb-log', version: 2, exported: new Date().toISOString(), settings, sessions, climbs: out });
+  const file = new File([json], `climb-log-${todayStr()}.json`, { type: 'application/json' });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Climb Log backup' }); return; } }
+  catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+async function importBackup(file){
+  try {
+    const data = JSON.parse(await file.text());
+    if (data.app !== 'climb-log' || !Array.isArray(data.climbs)) throw new Error('bad');
+    let added = 0;
+    for (const s of (data.sessions || [])) if (!sessions.some(x => x.id === s.id)) { await dbPut('sessions', s); sessions.push(s); }
+    for (const o of data.climbs) {
+      if (climbs.some(c => c.id === o.id)) continue;
+      o.photo = o.photo ? await fromDataURL(o.photo) : null; o.thumb = o.thumb ? await fromDataURL(o.thumb) : null;
+      normalize(o); await dbPut('climbs', o); climbs.push(o); added++;
+    }
+    renderAll(); toast(added ? `Restored ${plural(added, 'climb', 'climbs')}` : 'Nothing new to restore');
+  } catch { toast('That file is not a Climb Log backup'); }
+}
+
+/* ================= events ================= */
+$$('nav.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+$('#addBtn').addEventListener('click', () => openEdit(null));
+$('#grid').addEventListener('click', e => { const c = e.target.closest('.card'); if (c) openDetail(c.dataset.id); });
+$('#view-projects').addEventListener('click', e => { const c = e.target.closest('.prow'); if (c) openDetail(c.dataset.id); });
+$('#view-stats').addEventListener('click', e => { const c = e.target.closest('[data-sid]'); if (c) openSessionSummary(c.dataset.sid); });
+$('#q').addEventListener('input', e => { filter.q = e.target.value; renderGrid(); });
+$('#sort').addEventListener('change', e => { filter.sort = e.target.value; renderGrid(); });
+$('#wallFilter').addEventListener('change', e => { filter.wall = e.target.value; renderGrid(); });
+$('#tagFilter').addEventListener('change', e => { filter.tag = e.target.value; renderGrid(); });
+$('#statusChips').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  filter.status = b.dataset.s;
+  $$('#statusChips .chip').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  renderGrid();
+});
+$('#takeBtn').addEventListener('click', () => $('#camInput').click());
+$('#pickBtn').addEventListener('click', () => $('#libInput').click());
+$('#camInput').addEventListener('change', e => { onPhoto(e.target.files[0]); e.target.value = ''; });
+$('#libInput').addEventListener('change', e => { onPhoto(e.target.files[0]); e.target.value = ''; });
+$('#fStatus').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setStatus(b.dataset.v); });
+$('#fClose').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { draft.closeness = +b.dataset.v; renderStatusUI(); } });
+$('#attUp').addEventListener('click', () => { draft.attemptLog.push({ t: Date.now(), r: 'fall' }); if (draft.status === 'flash') draft.status = 'sent'; renderStatusUI(); });
+$('#attDown').addEventListener('click', () => { if (draft.attemptLog.length > 1) draft.attemptLog.pop(); renderStatusUI(); });
+$('#cancelBtn').addEventListener('click', closeSheets);
+$('#saveBtn').addEventListener('click', saveDraft);
+$('#deleteBtn').addEventListener('click', async () => {
+  if (!editing || !confirm('Delete this climb and its photo?')) return;
+  await dbDel('climbs', editing.id); dropUrls(editing.id);
+  climbs = climbs.filter(c => c !== editing); closeSheets(); renderAll(); toast('Climb deleted');
+});
+$('#system').addEventListener('change', e => { settings.system = e.target.value; saveSettings(); toast('Grade system changed'); });
+$('#resetBtn').addEventListener('click', async () => {
+  const loc = $('#resetLoc').value; if (!loc) return;
+  const list = climbs.filter(c => c.location === loc && c.wall !== 'reset');
+  if (!list.length || !confirm(`Mark ${plural(list.length, 'route', 'routes')} at ${loc} as reset?`)) return;
+  for (const c of list) { c.wall = 'reset'; c.resetDate = todayStr(); await dbPut('climbs', c); }
+  renderAll(); toast(`${plural(list.length, 'route', 'routes')} marked as reset`);
+});
+$('#exportBtn').addEventListener('click', exportBackup);
+$('#importBtn').addEventListener('click', () => $('#importFile').click());
+$('#importFile').addEventListener('change', e => { if (e.target.files[0]) importBackup(e.target.files[0]); e.target.value = ''; });
+
+/* ================= start ================= */
+(async function init(){
+  $('#system').value = settings.system;
+  try {
+    db = await openDB();
+    climbs = (await dbAll('climbs')).map(normalize);
+    sessions = await dbAll('sessions');
+  } catch {
+    $('#grid').innerHTML = '<div class="empty"><strong>Storage unavailable</strong>This browser is blocking local storage, so climbs can\'t be saved. Private browsing is a common cause.</div>';
+    return;
+  }
+  renderAll();
+  if (navigator.storage && navigator.storage.persist) {
+    navigator.storage.persist().then(ok => {
+      $('#storageNote').textContent = ok ? 'Storage is marked as persistent on this device.' : 'Your browser may clear stored data if the device runs low on space, so keep a backup.';
+    }).catch(() => {});
+  }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+})();
+})();
+</script>
+</body>
+</html>
